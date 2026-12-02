@@ -1,0 +1,12 @@
+{
+  "version": 2,
+  "skills": {
+    "nextjs-best-practices": {
+      "source": "sickn33/agentic-awesome-skills",
+      "commit": "444f05edf05566b0880ad34e8eba6e9034905483",
+      "sourceType": "github",
+      "skillPath": "skills/nextjs-best-practices/SKILL.md",
+      "computedHash": "eff71908a3510f22f6e31d586e8183aaa9ff17a67e18ae7b66380711352290f1"
+    }
+  }
+}
