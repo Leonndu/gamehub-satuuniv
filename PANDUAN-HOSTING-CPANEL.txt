@@ -1,171 +1,119 @@
 PANDUAN HOSTING SATU GAMEHUB DI CPANEL
 ======================================
 
-Project ini menggunakan Next.js, Node.js, dan MySQL.
+Project ini menggunakan Next.js, Node.js, PostgreSQL, dan driver pg.
 
 1. SIAPKAN FILE PROJECT
 -----------------------
-Upload seluruh isi folder satu-gamehub ke hosting.
-
-Contoh lokasi:
-/home/USERNAME/satu-gamehub
-
-Pastikan file/folder berikut ikut ter-upload:
+Upload seluruh isi project, termasuk:
 - package.json
 - package-lock.json
 - server.js
-- database.sql
+- satu_gamehub.sql
+- migrations/
+- scripts/
 - app/
 - lib/
 - public/
 
-Jangan upload folder node_modules jika ukuran terlalu besar. Folder tersebut
-bisa dibuat ulang dengan perintah npm install di hosting.
+Jangan upload folder node_modules. Buat ulang dengan:
+npm install
 
+2. SIAPKAN DATABASE POSTGRESQL
+------------------------------
+Buat database PostgreSQL melalui panel hosting atau penyedia database PostgreSQL.
+Catat host, port, nama database, username, dan password.
 
-2. BUAT DATABASE MYSQL
-----------------------
-1. Buka cPanel.
-2. Buka MySQL Databases.
-3. Buat database baru, contoh: username_satu_gamehub.
-4. Buat user database dan password.
-5. Hubungkan user ke database dengan ALL PRIVILEGES.
-6. Buka phpMyAdmin.
-7. Pilih database yang baru dibuat.
-8. Klik Import.
-9. Pilih file database.sql.
-10. Klik Go/Kirim.
+Buat setting database PostgreSQL menggunakan variabel terpisah:
 
-Catatan:
-Nama database di hosting biasanya memiliki prefix username cPanel.
-Contoh: username_satu_gamehub, bukan hanya satu_gamehub.
+DB_HOST=HOST_DATABASE
+DB_PORT=5432
+DB_USER=USERNAME_DATABASE
+DB_PASSWORD=PASSWORD_DATABASE
+DB_NAME=NAMA_DATABASE
 
+Jangan gunakan DATABASE_URL. Gunakan hanya variabel DB_* yang didukung aplikasi.
+
+Jika penyedia memerlukan TLS, tambahkan:
+PGSSLMODE=require
 
 3. BUAT FILE ENVIRONMENT
 ------------------------
-Buat file bernama .env di folder utama project.
+Buat file .env di folder utama project berdasarkan .env.example.
 
-Isi contoh:
-
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=username_dbuser
-DB_PASSWORD=password_database
-DB_NAME=username_satu_gamehub
+DB_HOST=HOST_DATABASE
+DB_PORT=5432
+DB_USER=USERNAME_DATABASE
+DB_PASSWORD=PASSWORD_DATABASE
+DB_NAME=satu_gamehub
+PGSSLMODE=require
 NODE_ENV=production
 
-Sesuaikan username, password, dan nama database dengan database hosting.
+Jangan commit file .env atau password database ke Git.
 
+4. MIGRASI DAN IMPORT DATA
+--------------------------
+Jalankan dari folder utama project:
 
-4. BUAT NODE.JS APPLICATION DI CPANEL
--------------------------------------
-Buka menu Setup Node.js App lalu buat aplikasi baru.
+npm run db:setup
 
-Isi:
+Perintah ini akan:
+- Membuat/memperbarui tabel PostgreSQL dari migrations/001_initial_postgres.sql
+- Mengosongkan dan mengimpor semua tabel yang terdapat dalam satu_gamehub.sql
+- Mengimpor users, sessions, works, komentar, like, gambar, panduan, dan pembuat
+- Mereset sequence PostgreSQL setelah impor
 
-Node.js version:
-20.x atau lebih baru
+Untuk memperbarui hanya struktur:
+npm run db:migrate
 
-Application mode:
-Production
+Untuk mengimpor ulang isi dump:
+npm run db:import
 
-NODE_ENV:
-production
+Catatan: db:import mengosongkan tabel aplikasi sebelum impor ulang.
 
-Application root:
-satu-gamehub
+5. SETUP NODE.JS DI CPANEL
+--------------------------
+Node.js version: 20.x atau lebih baru
+Application mode: Production
+Application root: satu-gamehub
+Application URL: https://domainanda.com
+Application startup file: server.js
 
-Application URL:
-https://domainanda.com
-
-Application startup file:
-server.js
-
-Jika project berada di /home/USERNAME/satu-gamehub, maka Application root
-harus menunjuk ke folder satu-gamehub tersebut.
-
-
-5. INSTALL DEPENDENCY DAN BUILD
--------------------------------
-Buka Terminal cPanel, lalu jalankan:
-
+Buka terminal cPanel:
 cd /home/USERNAME/satu-gamehub
 npm install
 npm run build
 
-Ganti USERNAME dengan username cPanel Anda.
-
+Kemudian restart application dari panel Node.js.
 
 6. FOLDER UPLOAD GAMBAR
 -----------------------
-Buat folder berikut jika belum ada:
+Pastikan folder public/uploads ada dan dapat ditulis aplikasi.
+Gambar impor lama sudah mengacu ke jalur /uploads/... dan harus tetap ada di public/uploads.
 
-public/uploads
-
-Folder ini digunakan untuk menyimpan gambar game/karya.
-Pastikan folder tersebut memiliki izin tulis untuk aplikasi.
-
-
-7. JALANKAN APLIKASI
---------------------
-Kembali ke Setup Node.js App di cPanel.
-
-Klik Restart Application.
-
-Kemudian buka:
-
-https://domainanda.com/login.html
-
-
-8. TEST FITUR
+7. TEST FITUR
 -------------
-1. Buka halaman register.
-2. Buat akun.
-3. Login.
-4. Login sebagai username leon untuk melihat menu Tambah Karya.
-5. Tambahkan game.
-6. Cek game tampil di dashboard.
-7. Coba like, komentar, dan tombol Main Sekarang.
+1. Buka halaman register dan buat akun.
+2. Login.
+3. Cek halaman karya dan detail.
+4. Coba like, komentar, dan play count.
+5. Login sebagai username leon untuk menambah karya.
+6. Pastikan gambar berhasil diunggah dan tampil.
 
+8. TROUBLESHOOTING
+------------------
+Jika Database connection failed:
+- Periksa DB_HOST, DB_USER, DB_PASSWORD, dan DB_NAME.
+- Periksa PGSSLMODE dan izin koneksi penyedia PostgreSQL.
+- Pastikan database sudah dibuat dan kredensial benar.
 
-9. JIKA MUNCUL ERROR
---------------------
-Error: Cannot find module
-Jalankan:
-npm install
+Jika tabel belum tersedia:
+npm run db:migrate
 
-Error: Database connection failed
-Periksa DB_HOST, DB_USER, DB_PASSWORD, dan DB_NAME di file .env.
+Jika data belum tersedia:
+npm run db:import
 
-Error: Application failed to start
-Pastikan startup file adalah:
-server.js
-
-Error: Karya tidak tersimpan
-Pastikan database.sql sudah di-import dan tabel works sudah ada.
-
-Gambar tidak tampil
-Pastikan folder public/uploads ada dan URL dibuka melalui domain hosting,
-bukan dengan membuka file HTML langsung.
-
-
-10. PERINTAH UPDATE PROJECT
----------------------------
-Jika ada perubahan kode:
-
-1. Upload file terbaru.
-2. Jalankan:
-
-cd /home/USERNAME/satu-gamehub
-npm install
-npm run build
-
-3. Klik Restart Application di cPanel.
-
-
-CATATAN PENTING
----------------
-- Project harus dijalankan dengan Node.js, bukan hanya hosting HTML biasa.
-- Jangan menaruh password database di file JavaScript.
-- Gunakan NODE_ENV=production saat hosting.
-- Node.js yang digunakan project ini minimal versi 20.9.0.
+Jika startup gagal:
+- Pastikan startup file adalah server.js.
+- Pastikan PostgreSQL dapat diakses dari Node.js App.
+- Jalankan npm run build setelah dependency atau konfigurasi berubah.

@@ -1,28 +1,25 @@
+// CommonJS imports are required for the Node.js custom server entry point.
+/* eslint-disable @typescript-eslint/no-require-imports */
 const { createServer } = require("http");
-const { parse } = require("url");
 const next = require("next");
 
 const dev = process.env.NODE_ENV !== "production";
 const hostname = "localhost";
-const port = process.env.port || 8080;
-// when using middleware `hostname` and `port` must be provided below
+const port = process.env.PORT || 8080;
 const app = next({ dev, hostname, port });
 const handle = app.getRequestHandler();
 
 app.prepare().then(() => {
   createServer(async (req, res) => {
     try {
-      // Be sure to pass `true` as the second argument to `url.parse`.
-      // This tells it to parse the query portion of the URL.
-      const parsedUrl = parse(req.url, true);
-      const { pathname, query } = parsedUrl;
+      const url = new URL(req.url || "/", `http://${req.headers.host || `${hostname}:${port}`}`);
 
-      if (pathname === "/a") {
-        await app.render(req, res, "/a", query);
-      } else if (pathname === "/b") {
-        await app.render(req, res, "/b", query);
+      if (url.pathname === "/a") {
+        await app.render(req, res, "/a", Object.fromEntries(url.searchParams));
+      } else if (url.pathname === "/b") {
+        await app.render(req, res, "/b", Object.fromEntries(url.searchParams));
       } else {
-        await handle(req, res, parsedUrl);
+        await handle(req, res);
       }
     } catch (err) {
       console.error("Error occurred handling", req.url, err);

@@ -14,13 +14,19 @@ export async function POST(request: Request) {
       return NextResponse.json({ message: "Password minimal 6 karakter." }, { status: 400 });
     }
 
-    const [existing] = await db.execute("SELECT id FROM users WHERE username = ? LIMIT 1", [cleanUsername]);
-    if ((existing as unknown[]).length > 0) {
+    const { rows: existing } = await db.query(
+      "SELECT id FROM users WHERE LOWER(username) = LOWER($1) LIMIT 1",
+      [cleanUsername],
+    );
+    if (existing.length > 0) {
       return NextResponse.json({ message: "Username sudah digunakan." }, { status: 409 });
     }
 
     const passwordHash = await bcrypt.hash(String(password), 12);
-    await db.execute("INSERT INTO users (username, password_hash) VALUES (?, ?)", [cleanUsername, passwordHash]);
+    await db.query(
+      "INSERT INTO users (username, password_hash) VALUES ($1, $2)",
+      [cleanUsername, passwordHash],
+    );
     return NextResponse.json({ message: "Akun berhasil dibuat." }, { status: 201 });
   } catch (error) {
     console.error(error);

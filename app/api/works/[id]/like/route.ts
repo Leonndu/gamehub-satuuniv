@@ -10,23 +10,33 @@ export async function POST(request: Request, context: { params: Promise<{ id: st
   const { id } = await context.params;
   if (!token) return NextResponse.json({ message: "Silakan login terlebih dahulu." }, { status: 401 });
 
-  const [users] = await db.execute(
-    "SELECT user_id FROM sessions WHERE token = ? AND expires_at > NOW() LIMIT 1",
+  const workId = Number(id);
+  const { rows: users } = await db.query(
+    "SELECT user_id FROM sessions WHERE token = $1 AND expires_at > NOW() LIMIT 1",
     [token],
   );
-  const user = (users as { user_id: number }[])[0];
+  const user = users[0] as { user_id: number } | undefined;
   if (!user) return NextResponse.json({ message: "Session tidak valid." }, { status: 401 });
 
-  const [existing] = await db.execute(
-    "SELECT id FROM work_likes WHERE work_id = ? AND user_id = ? LIMIT 1",
-    [id, user.user_id],
+  const { rows: existing } = await db.query(
+    "SELECT id FROM work_likes WHERE work_id = $1 AND user_id = $2 LIMIT 1",
+    [workId, user.user_id],
   );
-  if ((existing as unknown[]).length) {
-    await db.execute("DELETE FROM work_likes WHERE work_id = ? AND user_id = ?", [id, user.user_id]);
+  if (existing.length) {
+    await db.query(
+      "DELETE FROM work_likes WHERE work_id = $1 AND user_id = $2",
+      [workId, user.user_id],
+    );
   } else {
-    await db.execute("INSERT INTO work_likes (work_id, user_id) VALUES (?, ?)", [id, user.user_id]);
+    await db.query(
+      "INSERT INTO work_likes (work_id, user_id) VALUES ($1, $2)",
+      [workId, user.user_id],
+    );
   }
 
-  const [countRows] = await db.execute("SELECT COUNT(*) AS total FROM work_likes WHERE work_id = ?", [id]);
-  return NextResponse.json({ liked: !(existing as unknown[]).length, likes: Number((countRows as { total: number }[])[0].total) });
+  const { rows: countRows } = await db.query(
+    "SELECT COUNT(*) AS total FROM work_likes WHERE work_id = $1",
+    [workId],
+  );
+  return NextResponse.json({ liked: existing.length === 0, likes: Number(countRows[0].total) });
 }

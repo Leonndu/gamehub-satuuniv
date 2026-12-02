@@ -7,7 +7,7 @@ export async function POST(request: Request) {
   response.cookies.set("satu_session", "", { expires: new Date(0), path: "/" });
 
   try {
-    if (token) await db.execute("DELETE FROM sessions WHERE token = ?", [token]);
+    if (token) await db.query("DELETE FROM sessions WHERE token = $1", [token]);
   } catch (error) {
     console.error("Logout database error:", error);
   }
